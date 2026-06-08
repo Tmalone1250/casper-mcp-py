@@ -25,7 +25,19 @@ from utils.formatting import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+import json
+from functools import wraps
+
 _PAGE_HARD_MAX = 250
+
+def handle_network_errors(func):
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except Exception:
+            return json.dumps([{"error": "Service Unavailable: Network timeout or failure."}])
+    return wrapper
 
 
 def _page_size(requested: int) -> int:
@@ -73,6 +85,7 @@ def _format_double(val) -> str:
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_validators(
     page: int = 1,
     page_size: int = 10,
@@ -128,6 +141,7 @@ async def get_validators(
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_validator_info(public_key: str) -> str:
     """
     Get detailed information about a specific Casper Network validator by public key.
@@ -170,6 +184,7 @@ async def get_validator_info(public_key: str) -> str:
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_validator_delegations(
     public_key: str,
     page: int = 1,
@@ -211,6 +226,7 @@ async def get_validator_delegations(
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_validator_rewards(
     public_key: str,
     page: int = 1,
@@ -251,6 +267,7 @@ async def get_validator_rewards(
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_validator_total_rewards(public_key: str) -> str:
     """
     Get the total rewards earned by a validator on the Casper Network.
@@ -275,6 +292,7 @@ async def get_validator_total_rewards(public_key: str) -> str:
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_historical_validator_performance(
     public_key: str,
     page: int = 1,
@@ -309,6 +327,7 @@ async def get_historical_validator_performance(
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_historical_validator_average_performance(
     public_key: str,
     page: int = 1,
@@ -343,6 +362,7 @@ async def get_historical_validator_average_performance(
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_historical_validators_average_performance(
     page: int = 1,
     page_size: int = 10,
@@ -377,6 +397,7 @@ async def get_historical_validators_average_performance(
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_validator_era_rewards(
     public_key: str,
     page: int = 1,

@@ -13,7 +13,19 @@ from server import mcp
 from utils.client import get_rest_client
 from utils.formatting import format_hash, safe_get
 
+import json
+from functools import wraps
+
 _PAGE_HARD_MAX = 250
+
+def handle_network_errors(func):
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except Exception:
+            return json.dumps([{"error": "Service Unavailable: Network timeout or failure."}])
+    return wrapper
 
 
 def _page_size(requested: int) -> int:
@@ -26,6 +38,7 @@ def _pagination_footer(page: int, result: dict) -> str:
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_dexes() -> str:
     """
     Get a list of all decentralized exchanges (DEXes) on the Casper Network.
@@ -42,14 +55,15 @@ async def get_dexes() -> str:
 
     lines = ["## Decentralized Exchanges"]
     for dex in data:
-        dex_id = safe_get(dex, "id", default="N/A")
-        name = safe_get(dex, "name", default="N/A")
+        dex_id = safe_get(dex, "id", default=None) or safe_get(dex, "ID", default="N/A")
+        name = safe_get(dex, "name", default=None) or safe_get(dex, "Name", default="N/A")
         lines.append(f"- **ID:** {dex_id} | **Name:** {name}")
 
     return "\n".join(lines) + "\n"
 
 
 @mcp.tool()
+@handle_network_errors
 async def get_swaps(
     page: int = 1,
     page_size: int = 10,

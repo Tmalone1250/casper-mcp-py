@@ -48,10 +48,21 @@ load_dotenv(_DOTENV_PATH, override=False)  # override=False: real env wins
 
 
 # ---------------------------------------------------------------------------
+# Critical fix: alias sys.modules['server'] → this module (__main__ when run
+# as `python server.py`).  Tool files do `from server import mcp`, which
+# would otherwise re-import server.py as a *new* module named "server",
+# creating an orphan FastMCP instance with no tools served.
+# ---------------------------------------------------------------------------
+import sys as _sys
+_sys.modules.setdefault("server", _sys.modules[__name__])
+
+
+# ---------------------------------------------------------------------------
 # Now import MCP SDK and tool registrations.  All tool modules self-register
 # via the @mcp.tool() decorator when imported; we just need to import them.
 # ---------------------------------------------------------------------------
 from mcp.server.fastmcp import FastMCP
+
 
 # The config singleton is imported first so every tool can read options.
 from utils.config import ServerConfig
@@ -287,6 +298,8 @@ async def _main() -> None:
     if config.writes_enabled:
         import tools.transaction_build    # noqa: F401
         import tools.transaction_sign     # noqa: F401
+        import tools.execute_swap         # noqa: F401
+        import tools.execute_transaction  # noqa: F401
         print(
             f"[casper-mcp] Signer ENABLED | "
             f"network={config.network} | "
